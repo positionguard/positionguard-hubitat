@@ -351,7 +351,7 @@ println "TM10 PASS: 429 shown verbatim; Retry-After logged; polling intact"
 
 // ---- TM11: no answer — honest about not knowing ---------------------------
 moveResp(408, null)
-assert lastResult().result == "No answer from PositionGuard, so it isn't known whether Hotel moved. Check the app before trying again."
+assert lastResult().result == "No answer from PositionGuard, so it isn't known whether Hotel moved. Check the area in the PositionGuard app on your phone before trying again."
 assertPollingIntact("timeout")
 println "TM11 PASS: timeout says the outcome is unknown; polling intact"
 

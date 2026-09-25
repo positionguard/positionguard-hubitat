@@ -69,7 +69,7 @@ metadata {
 }
 
 def installed() {
-    log.info "${device.displayName} installed — waiting for the first update from the PositionGuard app"
+    log.info "${device.displayName} installed — waiting for the first update from the PositionGuard app on this hub"
 }
 
 def updated() {

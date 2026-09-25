@@ -69,7 +69,7 @@ metadata {
 }
 
 def installed() {
-    log.info "${device.displayName} installed — waiting for counts from the PositionGuard app"
+    log.info "${device.displayName} installed — waiting for counts from the PositionGuard app on this hub"
     sendEvent(name: "countAvailable", value: "false")
     ensureButtonCount()
 }

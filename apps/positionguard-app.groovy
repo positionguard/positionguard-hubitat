@@ -163,7 +163,7 @@ def pageApiKey() {
         section {
             paragraph "Create an API key at " +
                 "<a href='https://dev.positionguardai.com' target='_blank'>dev.positionguardai.com</a> " +
-                "(sign in with the same phone number you use in the PositionGuard app)."
+                "(sign in with the same phone number you use in the PositionGuard app on your phone)."
             input name: "apiKey", type: "password", title: "API key",
                 required: true, submitOnChange: true
             if (validation != null) {
@@ -229,7 +229,7 @@ private Map validateApiKey(String key) {
     Map result = apiGetSync("/groups", key)
     if (result.ok) {
         if (!(result.json instanceof List) || result.json.isEmpty()) {
-            return [ok: false, error: "The key is valid, but no groups were found. Create a group in the PositionGuard app first."]
+            return [ok: false, error: "The key is valid, but no groups were found. Create a group in the PositionGuard app on your phone first."]
         }
         // A freshly validated key clears any standing auth error so polling
         // can resume after the user presses Done.
@@ -269,7 +269,7 @@ def initialize() {
         return
     }
     if (state.authError) {
-        log.warn "PositionGuard has a standing auth error — polling stays disabled until the API key is re-validated in the app"
+        log.warn "PositionGuard has a standing auth error — polling stays disabled until the API key is re-validated in the PositionGuard app on your hub (Apps → PositionGuard)"
         return
     }
     schedulePolling()
@@ -676,7 +676,7 @@ private void removeStaleAreaChildren(String gid, Set<String> liveKeys) {
 // ------------------------------------------------------------- area moves
 
 @Field static final String MOVE_DISABLED =
-    "Moving areas from this hub is turned off. Turn on \"Allow this hub to move areas\" in the PositionGuard app."
+    "Moving areas from this hub is turned off. Turn on \"Allow this hub to move areas\" in the PositionGuard app on your hub (Apps → PositionGuard)."
 
 /**
  *  Entry point for an area device's push(). Opt-in twice: this app's
@@ -702,7 +702,7 @@ void moveAreaFromDevice(String dni) {
         return
     }
     if (!apiKey()) {
-        deliverMoveResult(child, "No API key is set in the PositionGuard app, so the area wasn't moved.", false)
+        deliverMoveResult(child, "No API key is set in the PositionGuard app on your hub, so the area wasn't moved.", false)
         return
     }
     String path = "/areas/${areaId}/move"
@@ -756,7 +756,7 @@ def onAreaMove(resp, Map data) {
     if (message) {
         deliverMoveResult(child, message, false)
     } else if (status == 0 || status == 408) {
-        deliverMoveResult(child, "No answer from PositionGuard, so it isn't known whether ${area} moved. Check the app before trying again.", false)
+        deliverMoveResult(child, "No answer from PositionGuard, so it isn't known whether ${area} moved. Check the area in the PositionGuard app on your phone before trying again.", false)
     } else {
         deliverMoveResult(child, "PositionGuard answered HTTP ${status} without a message, so ${area} may not have moved.", false)
     }
@@ -923,7 +923,7 @@ private void handleAuthFailure(int status) {
     unschedule("poll")
     if (!state.authError) {
         log.error "PositionGuard rejected the API key (HTTP ${status}). Polling stopped — " +
-            "open the PositionGuard app, re-enter a valid key, and press Done."
+            "open the PositionGuard app on your hub (Apps → PositionGuard), re-enter a valid key, and press Done."
     }
     state.authError = "API key rejected (HTTP ${status}) on ${nowIso()} (UTC)"
 }

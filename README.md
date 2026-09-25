@@ -162,8 +162,8 @@ The area keeps its name and radius; only its centre moves.
 
 **Two switches, both off until you turn them on:**
 
-1. In the PositionGuard app on your hub: **Allow this hub to move areas**
-   (under *Moving areas*). While it's off, pushing the button does nothing
+1. In the PositionGuard app on your hub (*Apps → PositionGuard*):
+   **Allow this hub to move areas** (under *Moving areas*). While it's off, pushing the button does nothing
    except set `lastMoveResult` to say so.
 2. An API key created with **Allow this key to move areas you created**
    at [dev.positionguardai.com](https://dev.positionguardai.com). A key's
@@ -207,7 +207,7 @@ move never affects polling or your presence devices.
 has no body, and the answer is a distance and an age. But moving an
 area to yourself tells the people you share it with where you are.
 Everyone in the area's groups sees its new centre, exactly as if you'd
-moved it in the app. That's why moves are refused while your sharing is
+moved it in the PositionGuard app on your phone. That's why moves are refused while your sharing is
 off.
 
 **Making it a one-tap button in HD+.** The device has Hubitat's
@@ -231,7 +231,7 @@ community thread.
 ## Compatibility
 
 - **Hubitat Elevation**: platform version 2.3.0 or later
-- **PositionGuard app**: latest version on the
+- **PositionGuard phone app**: latest version on the
   [App Store](https://apps.apple.com/app/id6758687496) or
   [Google Play](https://play.google.com/store/apps/details?id=com.positionguard.app).
   Android is in Google Play open testing (US, UK and Sweden for now); if
@@ -268,11 +268,11 @@ rotated independently.
 
 ## Installation
 
-You'll go through three places: the PositionGuard app (to set up your
+You'll go through three places: the PositionGuard app on your phone (to set up your
 account and family), the developer portal (to mint an API key), and
 your Hubitat hub (to install this integration).
 
-### 1. Install the PositionGuard app and set up your family
+### 1. Install the PositionGuard phone app and set up your family
 
 1. Install PositionGuard from the [App Store](https://apps.apple.com/app/id6758687496)
    or [Google Play](https://play.google.com/store/apps/details?id=com.positionguard.app).
@@ -280,11 +280,11 @@ your Hubitat hub (to install this integration).
 3. Create a family group. Default name is "Family"; rename if you like.
 4. Add areas to the group: at minimum a "Home" area centered on your
    house. Add others as needed (work, school, grandma's house, etc.).
-5. Invite family members to the group. They install the app and accept
+5. Invite family members to the group. They install the PositionGuard app on their phones and accept
    the invite. Sharing can be paused per-person at any time.
-6. Confirm positions update on the app's map before checking Hubitat.
+6. Confirm positions update on the phone app's map before checking Hubitat.
    Location sharing is **off by default** for every member (including
-   you) — each person turns it on in the app when they're ready. A
+   you) — each person turns it on in the PositionGuard app on their phone when they're ready. A
    member who hasn't enabled sharing yet appears in Hubitat as
    `currentArea: unknown` / `sharingStatus: disabled`, which is the
    integration working, not a bug.
@@ -312,7 +312,7 @@ your Hubitat hub (to install this integration).
 2. Open HPM → **Install** → **From a URL**.
 3. Paste the manifest URL:
    `https://raw.githubusercontent.com/positionguard/positionguard-hubitat/main/packageManifest.json`
-4. Follow the prompts. HPM installs the app and both drivers, and
+4. Follow the prompts. HPM installs the PositionGuard hub app and both drivers, and
    will offer future updates.
 
 ### 3b. Manual installation (without HPM)
@@ -399,21 +399,21 @@ instead (or add a condition that `staleCount` is `0`).
 ## Polling and reliability
 
 - Polls every minute by default; 5- and 10-minute intervals are
-  available in the app's settings. Changes typically reflect within
+  available in the PositionGuard app on your hub. Changes typically reflect within
   one poll interval.
 - **Transient failures** (network down, timeouts, server errors, rate
   limiting): child devices hold their last-known state, a warning is
   logged, and presence never flaps. Normal updates resume on the next
   successful poll.
 - **Invalid or revoked API key**: polling stops, the error is shown at
-  the top of the app, and a single error is logged (no once-a-minute
-  spam). Re-enter and validate the key in the app to resume.
+  the top of the PositionGuard app on your hub, and a single error is logged (no once-a-minute
+  spam). Re-enter and validate the key there to resume.
 
 ### What happens when someone pauses sharing
 
 A pause is a meaningful unknown, not an error state — the same
 semantic direction as the Home Assistant integration. When a member
-pauses sharing in the PositionGuard app, on the next poll:
+pauses sharing in the PositionGuard app on their phone, on the next poll:
 
 - **`presence` holds its last value.** A pause must never fire a
   departure (or arrival) automation, so presence-based rules stay
@@ -472,7 +472,7 @@ and shape are computed and kept by PositionGuard and never reach the
 hub in any form. Area counts are likewise a number: which members make
 up that number is not part of the response.
 
-When a family member pauses sharing in the app, the integration
+When a family member pauses sharing in the PositionGuard app on their phone, the integration
 respects this immediately (see "What happens when someone pauses
 sharing" above).
 
@@ -485,7 +485,7 @@ area you created to your phone's location (see "Moving an area from a
 dashboard button"). From Hubitat, you cannot create, rename, resize, or
 delete groups, areas, or members; change sharing permissions; or send
 messages or invitations. These actions remain in
-the PositionGuard app where group members manage their own privacy
+the PositionGuard phone app, where group members manage their own privacy
 directly.
 
 The integration is polling-based (the PositionGuard backend has no
