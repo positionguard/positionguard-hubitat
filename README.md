@@ -146,6 +146,18 @@ Count devices are named `<Group>: <Area> count` (e.g. `Family: Home
 count`) and are created and removed automatically as areas are added
 to or removed from a selected group.
 
+**When a group is no longer selected.** If you deselect a group, or your
+API key can no longer see it (you left the group, or it was deleted),
+its area devices are kept, not deleted, so rules that use them don't
+break. On the next poll their `countAvailable` changes to `false`, and
+their numbers stay at the last value, as they do during an outage.
+Pushing the button on one of them doesn't move anything:
+`lastMoveResult` says to select the group again or remove the device.
+Select the group again in the PositionGuard app on your hub (*Apps →
+PositionGuard → Groups*) and they come back on the next poll. If you
+don't need them any more, remove them yourself under *Devices*, after
+checking that no rule uses them.
+
 **Why `staleCount` exists.** A member counted from a stale position is
 probably still there — that's the usual reason a phone goes quiet at
 home overnight — but "probably" is worth knowing about. If a rule
@@ -182,8 +194,13 @@ either one moves the same area.
 
 | Attribute | Values | Meaning |
 |---|---|---|
-| `lastMoveResult` | a sentence | What happened the last time the button was pushed |
-| `lastMoveAt` | ISO-8601 UTC timestamp | When the area last actually moved. Refusals and "already there" leave it alone |
+| `lastMoveResult` | a sentence, or `No move yet` | What happened the last time the button was pushed |
+| `lastMoveAt` | ISO-8601 UTC timestamp, or `never` | When the area last actually moved. Refusals and "already there" leave it alone |
+
+Before the first push the two read `No move yet` and `never`, so a rule
+can refer to them from the start. Both attributes come from the
+**PositionGuard Area** driver: update it along with the app (HPM does
+both), or the device won't have them.
 
 A move reads like "Hotel moved 341 km (212 mi) to your phone's
 location", or "412 m (1353 ft)" under a kilometre. When the area is

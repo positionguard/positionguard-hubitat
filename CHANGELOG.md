@@ -3,6 +3,34 @@
 HPM reads the version and release notes from `packageManifest.json`; this
 file is the history for people reading the repo.
 
+## 1.5.1 — unreleased
+
+- Update the app and both drivers together. A hub with the 1.5.x app and
+  an area driver from before 1.5.0 has no `lastMoveResult` or
+  `lastMoveAt` attributes; `deliverMoveResult` catches the
+  `MissingMethodException` and only writes a log line. The manifest
+  release notes say this too, since HPM shows those and not this file.
+- Area devices of a group that is no longer active (deselected, or gone
+  from `GET /groups`) are marked unavailable after every successful
+  `/groups`, through the driver's existing `markUnavailable()`. They were
+  never reconciled before and kept `countAvailable` `true` with a frozen
+  count. They are not deleted: a deleted device leaves the rules that use
+  it "Broken". Re-selecting the group restores them on its next
+  area-counts response. A failed `/groups` marks nothing.
+- Pushing such a device's button now says to select the group again
+  under *Apps → PositionGuard → Groups* or remove the device, instead of
+  "isn't linked to a selected group any more".
+- `lastMoveResult` starts as "No move yet" and `lastMoveAt` as "never",
+  set in `installed()`, `updated()` and on the next count update, and
+  only where the attribute has no value yet.
+- Hub-side messages say "the PositionGuard app on your hub (Apps →
+  PositionGuard)" and phone-side ones "the PositionGuard app on your
+  phone".
+- Harness: `hub_harness.groovy` TA6 (inactive group's devices marked,
+  never deleted; failed `/groups` marks nothing; the push message);
+  `area_driver_harness.groovy` AD5 (starting values, never overwriting a
+  real one).
+
 ## 1.5.0 — unreleased
 
 - Area devices get a "move here" button. The PositionGuard Area driver
