@@ -29,6 +29,9 @@
  *                     refusal message exactly as it sent it
  *    lastMoveAt     — ISO-8601 UTC time of the last move that changed the
  *                     area's centre; untouched by refusals and by moved:false
+ *  Both start as NO_MOVE_RESULT / NO_MOVE_AT (1.5.1) so a rule can refer to
+ *  them before the first push; a device made before 1.5.1 gets them on its
+ *  next count update.
  *
  *  PRIVACY INVARIANT — area-level only: this driver never receives, stores, logs,
  *  or emits GPS coordinates. It handles names, counts, and move outcomes
@@ -39,6 +42,11 @@
  *
  *  MIT License — https://github.com/positionguard/positionguard-hubitat
  */
+
+import groovy.transform.Field
+
+@Field static final String NO_MOVE_RESULT = "No move yet"
+@Field static final String NO_MOVE_AT = "never"
 
 metadata {
     definition(
@@ -72,10 +80,12 @@ def installed() {
     log.info "${device.displayName} installed — waiting for counts from the PositionGuard app on this hub"
     sendEvent(name: "countAvailable", value: "false")
     ensureButtonCount()
+    ensureMoveDefaults()
 }
 
 def updated() {
     ensureButtonCount()
+    ensureMoveDefaults()
 }
 
 /**
@@ -87,8 +97,10 @@ def updated() {
 void updateCounts(Integer memberCount, Integer staleCount, Integer freshCount,
                   String areaName, String groupName) {
     // Devices created before 1.5.0 never ran installed() with the button in
-    // it; the first poll after the driver update gives them numberOfButtons.
+    // it, nor before 1.5.1 with the move defaults; the first poll after the
+    // driver update gives them both.
     ensureButtonCount()
+    ensureMoveDefaults()
 
     if (areaName != null && areaName != device.currentValue("areaName")) {
         sendEvent(name: "areaName", value: areaName)
@@ -154,6 +166,20 @@ void moveResult(String result, Boolean moved) {
 private void ensureButtonCount() {
     if (device.currentValue("numberOfButtons") != 1) {
         sendEvent(name: "numberOfButtons", value: 1)
+    }
+}
+
+/**
+ *  Starting values for the move attributes, set only where there is no value
+ *  yet, so a real result is never overwritten. lastMoveAt stays NO_MOVE_AT
+ *  after refusals too: it answers "when did this area last actually move".
+ */
+private void ensureMoveDefaults() {
+    if (device.currentValue("lastMoveResult") == null) {
+        sendEvent(name: "lastMoveResult", value: NO_MOVE_RESULT)
+    }
+    if (device.currentValue("lastMoveAt") == null) {
+        sendEvent(name: "lastMoveAt", value: NO_MOVE_AT)
     }
 }
 

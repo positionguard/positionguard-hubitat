@@ -87,4 +87,26 @@ d.updateCounts(2, 0, 2, "Hotel", "Family")
 assert named(d, "numberOfButtons").size() == 1 && named(d, "numberOfButtons")[0].value == 1
 println "AD4 PASS: numberOfButtons=1 set once by the first count update"
 
-println "\nALL 4 AREA DRIVER SCENARIOS PASS against the real driver source"
+// ---- AD5: move attributes start as "No move yet" / "never" (1.5.1) ---------
+d = load()
+d.installed()
+assert d.binding.device.values.lastMoveResult == "No move yet"
+assert d.binding.device.values.lastMoveAt == "never"
+d.moveResult("Only the person who created this area can move it.", false)
+d.updated()
+assert d.binding.device.values.lastMoveResult == "Only the person who created this area can move it." : "a real result is never reset"
+assert d.binding.device.values.lastMoveAt == "never" : "a refusal leaves lastMoveAt at never"
+// A device made by 1.5.0 that has seen a real move, then a count update.
+d = load()
+d.binding.device.values.lastMoveResult = "Hotel moved 412 m (1353 ft) to your phone's location"
+d.binding.device.values.lastMoveAt = "2026-09-20T10:00:00Z"
+d.updateCounts(1, 0, 1, "Hotel", "Family")
+assert named(d, "lastMoveResult").isEmpty() && named(d, "lastMoveAt").isEmpty() : "existing values untouched"
+// A device made before 1.5.0: no move attributes at all until its next count update.
+d = load()
+d.updateCounts(1, 0, 1, "Hotel", "Family")
+d.updateCounts(1, 0, 1, "Hotel", "Family")
+assert named(d, "lastMoveResult")*.value == ["No move yet"] && named(d, "lastMoveAt")*.value == ["never"]
+println "AD5 PASS: new and older devices start at 'No move yet' / 'never'; real values are never overwritten"
+
+println "\nALL 5 AREA DRIVER SCENARIOS PASS against the real driver source"
