@@ -200,7 +200,9 @@ def pageGroups() {
                     options: options, multiple: true, required: true, submitOnChange: true
                 if (selectedGroupIds()) {
                     paragraph "Each member of the selected group(s) gets one presence child device. " +
-                        "Members removed from all selected groups have their device deleted."
+                        "Members removed from all selected groups have their device deleted. " +
+                        "Area devices of a group you deselect are kept, so rules that use them " +
+                        "don't break, and their count is marked unavailable."
                 } else {
                     paragraph "Select at least one group."
                 }
@@ -324,6 +326,13 @@ def onGroups(resp, Map data) {
             "you may have left them, or they were deleted"
     }
     fetchNextGroupMembers([pending: active, membersByGroup: [:]])
+
+    // Area devices of a group that is no longer selected, or no longer visible
+    // to this key, get no /area-counts call below, so nothing would ever
+    // update them: they would keep their last count with countAvailable
+    // "true" forever. Mark them unavailable instead. Never delete them — a
+    // deleted device leaves every rule that uses it "Broken".
+    markInactiveGroupAreaChildrenUnavailable(active)
 
     // Area member counts run alongside the member chain and update a separate
     // set of per-(group, area) devices. Best-effort and independent: a failure
@@ -653,6 +662,25 @@ private void markGroupAreaChildrenUnavailable(String gid) {
 }
 
 /**
+ *  Mark unavailable every area-count device whose group is not in this poll's
+ *  active list: deselected in this app, or no longer returned by GET /groups
+ *  (the key's owner left it, or it was deleted). Called only after a
+ *  successful /groups, so a network failure never marks anything. The device
+ *  keeps its last numbers and its rules; selecting the group again brings it
+ *  back on that group's next area-counts response (updateCounts sets
+ *  countAvailable "true"). The group is matched on a known id followed by "-",
+ *  the same way areaIdFromDni splits a DNI.
+ */
+private void markInactiveGroupAreaChildrenUnavailable(List<String> active) {
+    getChildDevices()?.each { child ->
+        String dni = child.deviceNetworkId
+        if (!dni?.startsWith(AREA_DNI_PREFIX)) return
+        String rest = dni.substring(AREA_DNI_PREFIX.length())
+        if (!active.any { rest.startsWith(it + "-") }) markAreaChildUnavailable(child)
+    }
+}
+
+/**
  *  Remove area-count devices for a group whose (group, area) no longer appears
  *  in that group's SUCCESSFUL area-counts response. Scoped per group and only
  *  called after a 200, so a 404/degraded group never deletes its devices — they
@@ -678,6 +706,12 @@ private void removeStaleAreaChildren(String gid, Set<String> liveKeys) {
 @Field static final String MOVE_DISABLED =
     "Moving areas from this hub is turned off. Turn on \"Allow this hub to move areas\" in the PositionGuard app on your hub (Apps → PositionGuard)."
 
+// An area device whose group is no longer selected. Its count is already
+// marked unavailable (markInactiveGroupAreaChildrenUnavailable); this says
+// both ways out, since only the user knows whether they still want it.
+@Field static final String NOT_SELECTED =
+    "This area's group isn't selected in the PositionGuard app on your hub, so the area wasn't moved. Select the group again under Apps → PositionGuard → Groups, or remove this device if you no longer need it."
+
 /**
  *  Entry point for an area device's push(). Opt-in twice: this app's
  *  preference is checked here, before any request; whether the KEY carries
@@ -698,7 +732,7 @@ void moveAreaFromDevice(String dni) {
     }
     String areaId = areaIdFromDni(dni)
     if (!areaId) {
-        deliverMoveResult(child, "This device isn't linked to a selected group any more, so the area wasn't moved.", false)
+        deliverMoveResult(child, NOT_SELECTED, false)
         return
     }
     if (!apiKey()) {

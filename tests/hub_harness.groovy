@@ -72,6 +72,7 @@ class FakeResp {
     Map headers = [:]
     boolean hasError() { errored }
     String getErrorData() { errorData }
+    String getErrorMessage() { "HTTP ${status}" }
     Map getHeaders() { headers }
 }
 
@@ -361,4 +362,26 @@ def written = (hotel.moveResults.collect { it.result } + logger.infos + logger.w
 ["latitude", "longitude", "\"lat\"", "\"lng\"", "lat:", "lng:"].each { assert !written.contains(it) : "found ${it}" }
 println "TM12 PASS: no coordinate field in results, logs, state, or the request"
 
-println "\nALL 7 MEMBER + 5 AREA + 13 MOVE SCENARIOS PASS against the real app source"
+// ---- TA6: a group no longer active -> its area devices marked, never deleted -
+// Runs last: it reuses the move setup (key, preference on) for the push message.
+def g2Dni = "positionguard-area-g2-b1"
+app.childMap[g2Dni] = new FakeChild(dni: g2Dni, name: "Cabin: Dock count")
+hotel.unavailable = false
+def groupsResp = { List ids -> app.onGroups(new FakeResp(json: ids.collect { [id: it, name: it] }), [path: "/groups"]) }
+groupsResp(["g1", "g2"])             // g2 still exists, but only g1 is selected
+assert app.childMap[g2Dni].unavailable : "a deselected group's area device reads countAvailable false"
+assert !hotel.unavailable : "an active group's area device is left to its own area-counts response"
+groupsResp(["g2"])                   // g1 selected but gone from /groups
+assert hotel.unavailable : "a selected group the key can no longer see is marked too"
+assert app.childMap[g2Dni] != null && hotel != null && app.childMap[hotelDni] == hotel : "nothing is deleted"
+hotel.unavailable = false
+app.onGroups(new FakeResp(status: 503, errored: true), [path: "/groups"])
+assert !hotel.unavailable : "a failed /groups marks nothing"
+int postsBefore = app.posts.size()
+app.moveAreaFromDevice(g2Dni)
+assert app.posts.size() == postsBefore : "no request for a deselected group's area"
+assert app.childMap[g2Dni].moveResults[-1] == [result: app.NOT_SELECTED, moved: false]
+assert app.NOT_SELECTED.contains("Apps → PositionGuard → Groups") && app.NOT_SELECTED.contains("remove this device")
+println "TA6 PASS: inactive group's area devices marked unavailable, never deleted; push names the fix"
+
+println "\nALL 7 MEMBER + 6 AREA + 13 MOVE SCENARIOS PASS against the real app source"
