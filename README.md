@@ -185,6 +185,14 @@ The area keeps its name and radius; only its centre moves.
    this one, PositionGuard says so the first time you push, and that
    message is what `lastMoveResult` shows.
 
+**Position age limit.** Also under *Moving areas*: how old your phone's
+last reported position may be when you push the button — 2 minutes
+(the default), 5 minutes or 15 minutes. A phone that isn't moving
+reports less often, so its last position can be a few minutes old and
+the button is refused. A longer limit lets it work anyway, but it may
+place the area where you *were* rather than where you are, up to that
+long ago, and that's the place your group sees.
+
 **Every area device gets the button**, including areas you didn't
 create. PositionGuard only lets the person who created an area move it.
 On anyone else's area, pushing the button shows PositionGuard's answer,
@@ -212,7 +220,8 @@ word. It refuses when:
 - the area is archived,
 - your location sharing is off,
 - it has no position for you,
-- your last position is too old (about two minutes),
+- your last position is older than your position age limit (2 minutes
+  unless you change it),
 - it can't tell how accurate your last position was, or
 - your last position is less precise than the area is wide.
 

@@ -3,7 +3,26 @@
 HPM reads the version and release notes from `packageManifest.json`; this
 file is the history for people reading the repo.
 
-## 1.5.1 — unreleased
+## 1.6.0 — unreleased
+
+- New "Position age limit" setting under *Moving areas*: 2, 5 or 15
+  minutes, default 2. The app sends it on every move as
+  `POST /areas/{id}/move?max_position_age_seconds=` (120, 300 or 900).
+  PositionGuard accepts 1-900 and refuses anything else with a 400, so
+  an unset setting (a hub updated from 1.5.x) or any unexpected value
+  sends 120. Still no request body.
+- Needs PositionGuard with the caller-chosen limit (backend `05bee1f`,
+  29 Sep 2026). A PositionGuard without it ignores the parameter and
+  applies its own two minutes.
+- `position_too_old` now reads "Your last position is N minutes old and
+  the limit is M minutes, so the area wasn't moved." That is
+  PositionGuard's wording, shown verbatim, so 1.5.x hubs got it too.
+- Only the app changed. Driver header lines move to 1.6.0 to stay in
+  step with the manifest.
+- Harness: `hub_harness.groovy` TM2 (the parameter when unset), TM5 (new
+  wording), TM13 (300/900/120 and the fallback for unexpected values).
+
+## 1.5.1 — 2026-09-29
 
 - Update the app and both drivers together. A hub with the 1.5.x app and
   an area driver from before 1.5.0 has no `lastMoveResult` or
