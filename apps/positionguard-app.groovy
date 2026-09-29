@@ -13,7 +13,9 @@
  *    GET /groups/{id}/area-counts — per-area member counts, coordinate-free
  *    POST /areas/{id}/move        — only when an area device's button is pushed
  *                                   and "Allow this hub to move areas" is on;
- *                                   no request body (1.5.0)
+ *                                   no request body (1.5.0); the one query
+ *                                   parameter is max_position_age_seconds,
+ *                                   from "Position age limit" (1.6.0)
  *
  *  PRIVACY INVARIANT — area-level presence only:
  *  This app must never request, store, log, or emit GPS coordinates.
@@ -37,7 +39,7 @@
  *  403 there usually means "not your area" or "key lacks areas:move", not a
  *  bad key, and a rejected key is the poll path's discovery to make.
  *
- *  Version: 1.5.1 — keep in step with packageManifest.json. HPM update
+ *  Version: 1.6.0 — keep in step with packageManifest.json. HPM update
  *  detection compares the manifest version only; this line is for humans.
  *
  *  MIT License — https://github.com/positionguard/positionguard-hubitat
@@ -56,6 +58,14 @@ import groovy.transform.Field
 // removeStaleChildren (member cleanup) must skip them — see the guard there.
 @Field static final String AREA_DNI_PREFIX = "positionguard-area-"
 @Field static final String AREA_DRIVER = "PositionGuard Area"
+
+// "Position age limit" choices for moving an area, in seconds, sent as
+// ?max_position_age_seconds= (backend docs/area-move-api.md). PositionGuard
+// accepts 1-900 and refuses anything else with a 400, so the hub only ever
+// sends one of these. 120 is PositionGuard's own default: the hub sends it
+// explicitly anyway, so the limit it asked for is always the one it chose.
+@Field static final List<String> MOVE_MAX_AGE_CHOICES = ["120", "300", "900"]
+@Field static final String MOVE_MAX_AGE_DEFAULT = "120"
 
 // Sentinel for "sharing, but in no defined area". Hubitat users expect "away"
 // on dashboards and in event logs, so this deliberately does not reuse the
@@ -147,6 +157,14 @@ def pageMain() {
                     "<b>Allow this key to move areas you created</b> — a key's scopes can't be changed, " +
                     "so an older key needs replacing. Only areas you created can be moved; the hub never " +
                     "sends or receives coordinates, but the area's new centre is visible to your group."
+                input name: "moveMaxAgeSeconds", type: "enum",
+                    title: "Position age limit",
+                    options: ["120": "2 minutes", "300": "5 minutes", "900": "15 minutes"],
+                    defaultValue: MOVE_MAX_AGE_DEFAULT, required: true
+                paragraph "How old your phone's last reported position may be when you push the button. " +
+                    "A phone that isn't moving reports less often, so its last position can be a few minutes " +
+                    "old. A longer limit lets the button work anyway, but it may place the area where you " +
+                    "<i>were</i> rather than where you are, up to that long ago."
             }
             section {
                 input name: "btnPollNow", type: "button", title: "Poll now"
@@ -739,7 +757,7 @@ void moveAreaFromDevice(String dni) {
         deliverMoveResult(child, "No API key is set in the PositionGuard app on your hub, so the area wasn't moved.", false)
         return
     }
-    String path = "/areas/${areaId}/move"
+    String path = "/areas/${areaId}/move?max_position_age_seconds=${moveMaxAgeSeconds()}"
     logDebug "POST ${path}"
     try {
         asynchttpPost("onAreaMove", [uri: BASE_URL + path, headers: authHeaders(), timeout: 15],
@@ -747,6 +765,17 @@ void moveAreaFromDevice(String dni) {
     } catch (e) {
         deliverMoveResult(child, "The move request couldn't be sent (${e.message ?: e.class.simpleName}), so the area wasn't moved.", false)
     }
+}
+
+/**
+ *  The "Position age limit" setting as the seconds to send, always one of
+ *  MOVE_MAX_AGE_CHOICES. Unset (a hub updated from 1.5.x whose settings page
+ *  hasn't been saved since) or anything unexpected is the 2-minute default,
+ *  so a bad value can never turn into a 400 from PositionGuard.
+ */
+private String moveMaxAgeSeconds() {
+    String v = settings.moveMaxAgeSeconds as String
+    return (v in MOVE_MAX_AGE_CHOICES) ? v : MOVE_MAX_AGE_DEFAULT
 }
 
 /**

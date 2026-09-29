@@ -267,15 +267,18 @@ assert lastResult().result.contains("Allow this hub to move areas")
 println "TM1 PASS: preference off -> no request; lastMoveResult says how to turn it on"
 
 // ---- TM2: preference on — POST /areas/{id}/move with NO body ---------------
+// "Position age limit" never saved (a hub updated from 1.5.x): the 2-minute
+// default is sent explicitly, as the one query parameter.
 binding.settings.allowAreaMove = true
+assert binding.settings.moveMaxAgeSeconds == null
 app.moveAreaFromDevice(hotelDni)
 assert app.posts.size() == 1
 def post = app.posts[-1]
 assert post.handler == "onAreaMove"
-assert post.params.uri == "https://api.positionguardai.com/api/v1/areas/a1/move"
+assert post.params.uri == "https://api.positionguardai.com/api/v1/areas/a1/move?max_position_age_seconds=120"
 assert post.params.keySet() == ["uri", "headers", "timeout"] as Set : "no body, no content type: ${post.params.keySet()}"
 assert post.params.headers.Authorization == "Bearer pg_live_harness"
-println "TM2 PASS: preference on -> one POST to /areas/a1/move, no body"
+println "TM2 PASS: preference on -> one POST to /areas/a1/move?max_position_age_seconds=120, no body"
 
 // ---- TM2b: area id recovered on a known group id, hyphens and all ---------
 binding.settings.groupIds = ["grp", "grp-1", "g1"]
@@ -304,7 +307,7 @@ println "TM4 PASS: moved:false -> already there, lastMoveAt untouched (moved=fal
     area_archived            : "Unarchive the area before moving it.",
     not_sharing              : "Location sharing is off for this account, so the area wasn't moved.",
     no_position              : "PositionGuard has no recent position for this account yet.",
-    position_too_old         : "Your last position is 34 minutes old, so the area wasn't moved. Open PositionGuard to send a fresh one.",
+    position_too_old         : "Your last position is 34 minutes old and the limit is 5 minutes, so the area wasn't moved.",
     position_accuracy_unknown: "PositionGuard can't tell how accurate your last position was, so the area wasn't moved.",
     position_too_inaccurate  : "Your last position is less precise than this area is wide, so the area wasn't moved.",
 ].each { reason, msg ->
@@ -362,6 +365,29 @@ def written = (hotel.moveResults.collect { it.result } + logger.infos + logger.w
 ["latitude", "longitude", "\"lat\"", "\"lng\"", "lat:", "lng:"].each { assert !written.contains(it) : "found ${it}" }
 println "TM12 PASS: no coordinate field in results, logs, state, or the request"
 
+// ---- TM13: "Position age limit" — the chosen seconds, and nothing else -----
+// PositionGuard refuses anything outside 1-900 with a 400, so only the three
+// menu values may ever be sent; anything else falls back to the 2-minute
+// default rather than turning a hub setting into a refused move.
+[["300", "300"], ["900", "900"], ["120", "120"],
+ [null, "120"], ["600", "120"], ["abc", "120"], ["901", "120"], ["", "120"]].each { setting, sent ->
+    binding.settings.moveMaxAgeSeconds = setting
+    int before = app.posts.size()
+    app.moveAreaFromDevice(hotelDni)
+    assert app.posts.size() == before + 1
+    def p = app.posts[-1]
+    assert p.params.uri == "https://api.positionguardai.com/api/v1/areas/a1/move?max_position_age_seconds=${sent}".toString() :
+        "setting ${setting} sent ${p.params.uri}"
+    assert p.params.keySet() == ["uri", "headers", "timeout"] as Set : "still no body with a limit set"
+}
+// The 200 still reads as before; the echoed limit changes nothing a person sees.
+binding.settings.moveMaxAgeSeconds = "300"
+moveResp(200, [area_id: "a1", moved: true, distance_m: 412.3, position_age_seconds: 200, max_position_age_seconds: 300])
+assert lastResult() == [result: "Hotel moved 412 m (1353 ft) to your phone's location", moved: true]
+binding.settings.moveMaxAgeSeconds = null
+assertPollingIntact("age limit")
+println "TM13 PASS: 5 and 15 minutes sent as 300 and 900; unset or unexpected values send 120; still no body"
+
 // ---- TA6: a group no longer active -> its area devices marked, never deleted -
 // Runs last: it reuses the move setup (key, preference on) for the push message.
 def g2Dni = "positionguard-area-g2-b1"
@@ -384,4 +410,4 @@ assert app.childMap[g2Dni].moveResults[-1] == [result: app.NOT_SELECTED, moved: 
 assert app.NOT_SELECTED.contains("Apps → PositionGuard → Groups") && app.NOT_SELECTED.contains("remove this device")
 println "TA6 PASS: inactive group's area devices marked unavailable, never deleted; push names the fix"
 
-println "\nALL 7 MEMBER + 6 AREA + 13 MOVE SCENARIOS PASS against the real app source"
+println "\nALL 7 MEMBER + 6 AREA + 14 MOVE SCENARIOS PASS against the real app source"
