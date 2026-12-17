@@ -1,9 +1,9 @@
 # PositionGuard — Hubitat Elevation Integration
 
 Privacy-first family location for Hubitat. PositionGuard exposes your
-family group's presence as native Hubitat presence devices, with
-area-level granularity — home, school, grandma's house — instead of
-exact coordinates.
+family group's presence as native Hubitat presence devices, at the
+level of places — home, school, grandma's house — instead of exact
+coordinates.
 
 Built for Hubitat users who want reliable family presence detection
 without handing their family's location data to third-party services.
@@ -12,8 +12,8 @@ without handing their family's location data to third-party services.
 
 ## What's different about this
 
-- **Area-level, not coordinate-level.** PositionGuard reports presence
-  as "in this area" or "not in this area" — never exact GPS coordinates.
+- **Places, not coordinates.** PositionGuard reports presence as "at
+  this place" or "not at this place" — never exact GPS coordinates.
 - **One install per person.** Family members install the PositionGuard
   app on their phone once. They don't need Hubitat accounts or any
   Hubitat configuration on their device.
@@ -31,10 +31,10 @@ One parent app (**PositionGuard**) that holds your API key, polls the
 PositionGuard API, and manages two kinds of child device:
 
 - One **member device** per group member, using the **PositionGuard
-  Member** driver — presence, current area, and Safety Zone status.
-- One **area count device** per area in each selected group, using the
-  **PositionGuard Area** driver — how many members are currently inside
-  that area, and (if you turn it on) a button that moves the area to your
+  Member** driver — presence, current place, and Safety Zone status.
+- One **place count device** per place in each selected group, using the
+  **PositionGuard Area** driver — how many members are at that place
+  right now, and (if you turn it on) a button that moves the place to your
   phone's location.
 
 Each member device implements Hubitat's `PresenceSensor` and `Refresh`
@@ -42,9 +42,9 @@ capabilities and exposes:
 
 | Attribute | Values | Meaning |
 |---|---|---|
-| `presence` | `present` / `not present` | Whether the member is in the device's designated **presence area** (see below) |
-| `currentArea` | area name, `away`, or `unknown` | The member's area-level state — see the table below |
-| `areaSince` | ISO-8601 UTC timestamp | When the hub observed the current area state begin |
+| `presence` | `present` / `not present` | Whether the member is at the device's designated place, its **Presence area** (see below) |
+| `currentArea` | place name, `away`, or `unknown` | Which place the member is at — see the table below |
+| `areaSince` | ISO-8601 UTC timestamp | When the hub observed the current `currentArea` value begin |
 | `areaSinceLocal` | `yyyy-MM-dd HH:mm:ss`, hub-local | The same instant as `areaSince`, rendered in the hub's local time zone — for dashboards |
 | `sharingStatus` | `active` / `disabled` | Whether the member has paused location sharing |
 | `safetyStatus` | `at_area` / `in_zone` / `out_of_zone` / `unknown` | The member's position relative to their own **usual area** — see "Safety Zone status" below |
@@ -60,25 +60,25 @@ naturally.
 
 | `currentArea` value | Meaning |
 |---|---|
-| *area name* | Member is inside that area |
-| `away` | Member is sharing, and in no defined area |
+| *place name* | Member is at that place |
+| `away` | Member is sharing, and at none of the group's places |
 | `unknown` | Member's sharing is paused — no current knowledge |
 
 `away` follows Hubitat convention for dashboards and event logs. (The
 Home Assistant integration names the same state in HA's own jargon;
 cross-platform verbatim matching is not a goal.)
 
-### The presence area
+### The Presence area preference
 
-Hubitat presence is binary, unlike PositionGuard's multi-area model.
+Hubitat presence is binary, unlike PositionGuard's many places.
 Each member device therefore has a **Presence area** preference: the
-area name that maps to `present` (matched case-insensitively). Set it
+name of the place that maps to `present` (matched case-insensitively). Set it
 per device on the device page — e.g. "Home" for most members, "School"
 if you want a device that means "Sally is at school".
 
-**Default when unset:** an area named "Home" is used. If the member is
-never in an area named "Home", their presence stays `not present`. For
-any-area automations, use the `currentArea` attribute instead of
+**Default when unset:** a place named "Home" is used. If the member is
+never at a place named "Home", their presence stays `not present`. For
+automations about any place, use the `currentArea` attribute instead of
 `presence`.
 
 ### Safety Zones status
@@ -124,31 +124,31 @@ Rules that want to react to a phone going quiet — a low-battery
 reminder, say — should trigger on `positionFresh` changing to `false`,
 not on `safetyStatus`. Keep `outsideUsualArea` for what it's for.
 
-### Area member counts
+### Place member counts
 
-Each area in a selected group gets its own child device (the
-**PositionGuard Area** driver) reporting how many members are inside it
+Each place in a selected group gets its own child device (the
+**PositionGuard Area** driver) reporting how many members are at it
 right now. The device knows *how many*, never *who* or *where* — it's
 built for occupancy rules, not tracking.
 
 | Attribute | Values | Meaning |
 |---|---|---|
-| `memberCount` | integer | Members currently inside this area, including any whose position is stale |
+| `memberCount` | integer | Members at this place now, including any whose position is stale |
 | `staleCount` | integer | How many of those are counted from a position that has gone quiet |
 | `freshCount` | integer | `memberCount` minus `staleCount` — members counted from a position PositionGuard still trusts |
 | `countAvailable` | `true` / `false` | Whether the counts are current. `false` when they couldn't be fetched — the numbers then hold their last value rather than dropping to zero |
 
-A member who paused sharing, or who has this area set as a private
+A member who paused sharing, or who has this place set as a private
 place, is not counted — the count only reflects what members have
 chosen to share.
 
-Count devices are named `<Group>: <Area> count` (e.g. `Family: Home
-count`) and are created and removed automatically as areas are added
+Count devices are named `<Group>: <Place> count` (e.g. `Family: Home
+count`) and are created and removed automatically as places are added
 to or removed from a selected group.
 
 **When a group is no longer selected.** If you deselect a group, or your
 API key can no longer see it (you left the group, or it was deleted),
-its area devices are kept, not deleted, so rules that use them don't
+its place devices are kept, not deleted, so rules that use them don't
 break. On the next poll their `countAvailable` changes to `false`, and
 their numbers stay at the last value, as they do during an outage.
 Pushing the button on one of them doesn't move anything:
@@ -166,21 +166,24 @@ exactly `memberCount` minus `staleCount`), and gate it on
 `countAvailable` being `true` so an API outage can't be read as an
 empty house.
 
-### Moving an area from a dashboard button
+### Moving a place from a dashboard button
 
-Each area count device also has a button. Pushing it moves that area to
+Each place count device also has a button. Pushing it moves that place to
 where your phone last reported, so a "move Hotel here" tile is one tap.
-The area keeps its name and radius; only its centre moves.
+The place keeps its name and radius; only its centre moves.
 
 **Two switches, both off until you turn them on:**
 
 1. In the PositionGuard app on your hub (*Apps → PositionGuard*):
    **Allow this hub to move areas** (under *Moving areas*). While it's off, pushing the button does nothing
    except set `lastMoveResult` to say so.
-2. An API key created with **Allow this key to move areas you created**
-   at [dev.positionguardai.com](https://dev.positionguardai.com). A key's
-   permissions can't be changed after it's created, so an older key needs
-   replacing: create a new one, then enter it under *Re-enter API key*.
+2. An API key that may move places. On iPhone (PositionGuard 3.0 or
+   later), turn on **Can move places** when you create the key; in the
+   developer portal at
+   [dev.positionguardai.com](https://dev.positionguardai.com), tick
+   **Allow this key to move areas you created**. A key's permissions
+   can't be changed after it's created, so an older key needs replacing:
+   create a new one, then enter it under *Re-enter API key*.
    The hub can't check a key's permissions in advance. If the key lacks
    this one, PositionGuard says so the first time you push, and that
    message is what `lastMoveResult` shows.
@@ -190,20 +193,20 @@ last reported position may be when you push the button — 2 minutes
 (the default), 5 minutes or 15 minutes. A phone that isn't moving
 reports less often, so its last position can be a few minutes old and
 the button is refused. A longer limit lets it work anyway, but it may
-place the area where you *were* rather than where you are, up to that
-long ago, and that's the place your group sees.
+put the place where you *were* rather than where you are, up to that
+long ago, and that's where your group sees it.
 
-**Every area device gets the button**, including areas you didn't
-create. PositionGuard only lets the person who created an area move it.
-On anyone else's area, pushing the button shows PositionGuard's answer,
-"Only the person who created this area can move it." If an area is
+**Every place device gets the button**, including places you didn't
+create. PositionGuard only lets the person who created a place move it.
+On anyone else's place, pushing the button shows PositionGuard's answer,
+"Only the person who created this place can move it." If a place is
 linked to two of your selected groups, it has two devices, and pushing
-either one moves the same area.
+either one moves the same place.
 
 | Attribute | Values | Meaning |
 |---|---|---|
 | `lastMoveResult` | a sentence, or `No move yet` | What happened the last time the button was pushed |
-| `lastMoveAt` | ISO-8601 UTC timestamp, or `never` | When the area last actually moved. Refusals and "already there" leave it alone |
+| `lastMoveAt` | ISO-8601 UTC timestamp, or `never` | When the place last actually moved. Refusals and "already there" leave it alone |
 
 Before the first push the two read `No move yet` and `never`, so a rule
 can refer to them from the start. Both attributes come from the
@@ -211,28 +214,28 @@ can refer to them from the start. Both attributes come from the
 both), or the device won't have them.
 
 A move reads like "Hotel moved 341 km (212 mi) to your phone's
-location", or "412 m (1353 ft)" under a kilometre. When the area is
+location", or "412 m (1353 ft)" under a kilometre. When the place is
 already within 1 m of your position, it isn't moved and nothing is sent
 to your group.
 
 When PositionGuard refuses, `lastMoveResult` shows its message word for
 word. It refuses when:
-- the area is archived,
+- the place is archived,
 - your location sharing is off,
 - it has no position for you,
 - your last position is older than your position age limit (2 minutes
   unless you change it),
 - it can't tell how accurate your last position was, or
-- your last position is less precise than the area is wide.
+- your last position is less precise than the place is wide.
 
-It also refuses when the area isn't yours to move, when the area isn't
-found, and when the area was moved less than 30 seconds ago. A refused
+It also refuses when the place isn't yours to move, when the place isn't
+found, and when the place was moved less than 30 seconds ago. A refused
 move never affects polling or your presence devices.
 
 **Privacy.** The hub never sends or receives coordinates: the request
-has no body, and the answer is a distance and an age. But moving an
-area to yourself tells the people you share it with where you are.
-Everyone in the area's groups sees its new centre, exactly as if you'd
+has no body, and the answer is a distance and an age. But moving a
+place to yourself tells the people you share it with where you are.
+Everyone in the place's groups sees its new centre, exactly as if you'd
 moved it in the PositionGuard app on your phone. That's why moves are refused while your sharing is
 off.
 
@@ -264,8 +267,9 @@ community thread.
   you're in another region or the test is full, mention it in the
   [Discussions](https://github.com/positionguard/positionguard-hubitat/discussions)
   tab and I'll help you get access. Safety Zone status needs iOS 2.0 /
-  Android 0.9 or later; area member counts are computed server-side and
-  have no app-version requirement.
+  Android 0.9 or later; place member counts are computed server-side and
+  have no app-version requirement. Creating an API key in the app needs
+  PositionGuard 3.0 or later on iPhone.
 - **Hubitat Package Manager (HPM)**: recommended for installation,
   though manual install is supported
 
@@ -274,15 +278,15 @@ community thread.
 ## Account and usage limits
 
 The integration requires a PositionGuard account (free) and an API key
-from [dev.positionguardai.com](https://dev.positionguardai.com). Free
-tier covers a typical household:
+(see [step 2](#2-get-an-api-key)). The free tier covers a typical
+household:
 
-- Up to 3 groups
-- Up to 3 areas per group
-- Up to 10 members per group
+- Up to 3 groups of your own
+- Up to 5 places
+- Up to 10 members per private group
 
-An optional paid tier on iOS raises these limits (unlimited groups and
-members, up to 20 areas per group) for larger setups.
+Premium, on iPhone, adds more places, unlimited groups and members, for
+larger setups.
 
 The integration polls the PositionGuard API once per minute by default
 (configurable to 5 or 10 minutes), which is well within the API's rate
@@ -294,9 +298,10 @@ rotated independently.
 
 ## Installation
 
-You'll go through three places: the PositionGuard app on your phone (to set up your
-account and family), the developer portal (to mint an API key), and
-your Hubitat hub (to install this integration).
+You'll use the PositionGuard app on your phone (to set up your account
+and family, and to create an API key), and your Hubitat hub (to install
+this integration). On Android, the key comes from the developer portal
+for now.
 
 ### 1. Install the PositionGuard phone app and set up your family
 
@@ -304,7 +309,7 @@ your Hubitat hub (to install this integration).
    or [Google Play](https://play.google.com/store/apps/details?id=com.positionguard.app).
 2. Sign in with your phone number (SMS verification).
 3. Create a family group. Default name is "Family"; rename if you like.
-4. Add areas to the group: at minimum a "Home" area centered on your
+4. Add places to the group: at minimum a "Home" place centered on your
    house. Add others as needed (work, school, grandma's house, etc.).
 5. Invite family members to the group. They install the PositionGuard app on their phones and accept
    the invite. Sharing can be paused per-person at any time.
@@ -322,14 +327,31 @@ your Hubitat hub (to install this integration).
 > temporarily blocked, don't retry repeatedly (retries can extend the cooldown);
 > wait a few hours and it clears on its own.
 
-### 2. Get your API key from the developer portal
+### 2. Get an API key
+
+**On iPhone, PositionGuard 3.0 or later:**
+
+1. Open **Settings → Developer → Create a key**.
+2. Give it a descriptive name (e.g., "Hubitat") and choose
+   **Integration**.
+3. Leave the read permissions on, as they start. **Can move places** is
+   off unless you turn it on; turn it on only if you want the dashboard
+   button that moves a place (see "Moving a place from a dashboard
+   button").
+4. Tap **Create key** and copy the key — it's shown once only. Store it
+   somewhere safe (a password manager works well).
+
+**On Android (0.9.x), or from a computer:** use the developer portal.
 
 1. Visit [dev.positionguardai.com](https://dev.positionguardai.com).
 2. Sign in with the same phone number you used for the app.
-3. Click **Create API key**, give it a descriptive name (e.g.,
-   "Hubitat").
-4. Copy the key — it's shown once only. Store it somewhere safe (a
-   password manager works well).
+3. Click **New key**, give it a descriptive name, choose **Integration**,
+   and click **Create key**.
+4. Copy the key — it's shown once only.
+
+Keys from the app and from the portal are the same kind of key, and
+either works here. Android 3.0 will create keys in the app the same way
+as iPhone once it ships.
 
 ### 3a. Install via Hubitat Package Manager (recommended)
 
@@ -359,7 +381,7 @@ your Hubitat hub (to install this integration).
 **Updating manually:** an update must cover all three files — updating
 only some leaves the app and drivers on mismatched versions, which
 shows up as a red `MissingMethodException` in the logs (on member
-updates for the Member driver, on area-count device creation for the
+updates for the Member driver, on place count device creation for the
 Area driver) until they match again. Drivers first here too: open
 **Drivers Code** → PositionGuard Member → **Import** → Save, then
 PositionGuard Area → **Import** → Save, then **Apps Code** →
@@ -375,9 +397,9 @@ installation, so each is a one-click re-fetch — no pasting needed.
    a member in several selected groups still gets a single device.
 4. Press **Done**. Within one poll interval (about a minute), one
    presence device per member appears, named after the member, plus
-   one count device per area in each selected group.
+   one count device per place in each selected group.
 5. On each member's device page, set the **Presence area** preference
-   if something other than "Home" should count as present.
+   if a place other than "Home" should count as present.
 
 Renaming a member in PositionGuard updates the Hubitat device's *name*
 automatically; the device itself (and your rules) are preserved. The
@@ -397,11 +419,11 @@ lights. (With Sally's Presence area left at the default "Home".)
 **Notify when a child reaches school** — trigger on the custom
 attribute: *Trigger:* Custom Attribute → device `Sally` → attribute
 `currentArea` → value `School` → *Action:* send "Sally arrived at
-school". Because `currentArea` carries every area transition, one rule
-per area is all you need — no extra devices.
+school". Because `currentArea` carries every arrival and departure, one
+rule per place is all you need — no extra devices.
 
 **Announce any transition** — trigger on `currentArea` *changed* and
-use `%value%` (the new area, `away`, or `unknown`) in the notification
+use `%value%` (the new place, `away`, or `unknown`) in the notification
 text.
 
 **Alert when someone is outside their usual area** — trigger on the
@@ -411,7 +433,7 @@ Safety Zone boolean directly: *Trigger:* Custom Attribute → device
 attribute is `true` only on a confirmed `out_of_zone`, so this rule
 never fires on a quiet phone or missing data (both read as `unknown`).
 
-**Away mode when the house is empty** — trigger on the Home area's
+**Away mode when the house is empty** — trigger on the Home place's
 count device: *Trigger:* Custom Attribute → device `Family: Home count`
 → attribute `memberCount` → value `0` → *Action:* set mode to Away. Add
 a condition that `countAvailable` is `true`, so an API outage — where
@@ -444,10 +466,10 @@ pauses sharing in the PositionGuard app on their phone, on the next poll:
 - **`presence` holds its last value.** A pause must never fire a
   departure (or arrival) automation, so presence-based rules stay
   quiet for the whole pause.
-- **`currentArea` becomes `unknown`.** Area knowledge genuinely
-  lapsed, and that staleness is visible on dashboards rather than a
-  stale area name. Rules triggered on `currentArea` may fire at this
-  point — area knowledge really did change.
+- **`currentArea` becomes `unknown`.** Knowledge of the member's place
+  genuinely lapsed, and that staleness is visible on dashboards rather
+  than a stale place name. Rules triggered on `currentArea` may fire at
+  this point — what's known really did change.
 - **`sharingStatus` becomes `disabled`**, and one event narrates the
   transition ("Sally's location sharing is paused"). To react to
   pauses explicitly, trigger on this attribute.
@@ -458,7 +480,7 @@ there is no prior presence to hold, and not-present is the safe
 default because a false arrival is worse than a false absence.
 
 When sharing resumes, real values return on the next poll. If the
-member's area or presence changed while paused, those events fire
+member's place or presence changed while paused, those events fire
 once at that point — the change is real; it just became knowable.
 
 ---
@@ -466,36 +488,36 @@ once at that point — the change is real; it just became knowable.
 ## Privacy
 
 PositionGuard is built privacy-first. The integration shows presence at
-**area level only**, never exact coordinates.
+**the level of places only**, never exact coordinates.
 
 What's shared with your hub:
-- Whether each member is in any area of a selected group
-- Which specific area, if any, they're in (`currentArea`)
+- Whether each member is at any place in a selected group
+- Which place, if any, they're at (`currentArea`)
 - Whether sharing is active or paused
 - The member's Safety Zone status and position freshness — status
   words, booleans, and a duration; never a location
-- How many members are in each area of a selected group (a count only)
+- How many members are at each place in a selected group (a count only)
 
 What's never shared:
 - Exact GPS coordinates
-- Movement history outside of area transitions
+- Movement history beyond arriving at and leaving places
 - Any data about non-family-members nearby
 
 Concretely, for this Hubitat integration: no coordinate data ever
 appears in any attribute, event, log line, or state variable — at any
 log level, including debug. The integration calls three endpoints:
-the group list, the group members, and the per-area member counts.
-Their responses contain area *names* and *counts* only; the
-integration never requests the endpoint that describes area geometry.
-If you turn on area moves, pushing an area device's button calls a
-fourth, the area move. It sends no body and gets back a distance and an
-age, never a place (see "Moving an area from a dashboard button").
+the group list, the group members, and the per-place member counts.
+Their responses contain place *names* and *counts* only; the
+integration never requests the endpoint that describes where places are.
+If you turn on moves, pushing a place device's button calls a fourth,
+the move. It sends no body and gets back a distance and an age, never a
+location (see "Moving a place from a dashboard button").
 You can verify this in the source — it's a grep away. The Safety Zone
 attributes keep the same contract: `safetyStatus`, `outsideUsualArea`,
 and `positionFresh` are a status word and two booleans, and
 `positionAgeSeconds` is a duration — the usual area's location, size,
 and shape are computed and kept by PositionGuard and never reach the
-hub in any form. Area counts are likewise a number: which members make
+hub in any form. Place counts are likewise a number: which members make
 up that number is not part of the response.
 
 When a family member pauses sharing in the PositionGuard app on their phone, the integration
@@ -506,10 +528,10 @@ sharing" above).
 
 ## Limitations
 
-This integration is **read-only**, with one opt-in exception: moving an
-area you created to your phone's location (see "Moving an area from a
+This integration is **read-only**, with one opt-in exception: moving a
+place you created to your phone's location (see "Moving a place from a
 dashboard button"). From Hubitat, you cannot create, rename, resize, or
-delete groups, areas, or members; change sharing permissions; or send
+delete groups, places, or members; change sharing permissions; or send
 messages or invitations. These actions remain in
 the PositionGuard phone app, where group members manage their own privacy
 directly.
