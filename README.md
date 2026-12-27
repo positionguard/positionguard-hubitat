@@ -138,9 +138,9 @@ built for occupancy rules, not tracking.
 | `freshCount` | integer | `memberCount` minus `staleCount` — members counted from a position PositionGuard still trusts |
 | `countAvailable` | `true` / `false` | Whether the counts are current. `false` when they couldn't be fetched — the numbers then hold their last value rather than dropping to zero |
 
-A member who paused sharing, or who has this place set as a private
-place, is not counted — the count only reflects what members have
-chosen to share.
+A member who paused sharing, or who turned on **Hide me here** for this
+place in the PositionGuard app, is not counted — the count only reflects
+what members have chosen to share.
 
 Count devices are named `<Group>: <Place> count` (e.g. `Family: Home
 count`) and are created and removed automatically as places are added
@@ -177,9 +177,9 @@ The place keeps its name and radius; only its centre moves.
 1. In the PositionGuard app on your hub (*Apps → PositionGuard*):
    **Allow this hub to move areas** (under *Moving areas*). While it's off, pushing the button does nothing
    except set `lastMoveResult` to say so.
-2. An API key that may move places. On iPhone (PositionGuard 3.0 or
-   later), turn on **Can move places** when you create the key; in the
-   developer portal at
+2. An API key that may move places. In the PositionGuard app on your
+   phone (3.0 or later), turn on **Can move places** when you create the
+   key; in the developer portal at
    [dev.positionguardai.com](https://dev.positionguardai.com), tick
    **Allow this key to move areas you created**. A key's permissions
    can't be changed after it's created, so an older key needs replacing:
@@ -221,7 +221,7 @@ to your group.
 When PositionGuard refuses, `lastMoveResult` shows its message word for
 word. It refuses when:
 - the place is archived,
-- your location sharing is off,
+- your location sharing is paused,
 - it has no position for you,
 - your last position is older than your position age limit (2 minutes
   unless you change it),
@@ -237,7 +237,7 @@ has no body, and the answer is a distance and an age. But moving a
 place to yourself tells the people you share it with where you are.
 Everyone in the place's groups sees its new centre, exactly as if you'd
 moved it in the PositionGuard app on your phone. That's why moves are refused while your sharing is
-off.
+paused.
 
 **Making it a one-tap button in HD+.** The device has Hubitat's
 `PushableButton` and `Momentary` capabilities. In HD+, a tap on a button
@@ -263,13 +263,7 @@ community thread.
 - **PositionGuard phone app**: latest version on the
   [App Store](https://apps.apple.com/app/id6758687496) or
   [Google Play](https://play.google.com/store/apps/details?id=com.positionguard.app).
-  Android is in Google Play open testing (US, UK and Sweden for now); if
-  you're in another region or the test is full, mention it in the
-  [Discussions](https://github.com/positionguard/positionguard-hubitat/discussions)
-  tab and I'll help you get access. Safety Zone status needs iOS 2.0 /
-  Android 0.9 or later; place member counts are computed server-side and
-  have no app-version requirement. Creating an API key in the app needs
-  PositionGuard 3.0 or later on iPhone.
+  Creating an API key in the app needs PositionGuard 3.0 or later.
 - **Hubitat Package Manager (HPM)**: recommended for installation,
   though manual install is supported
 
@@ -285,8 +279,8 @@ household:
 - Up to 5 places
 - Up to 10 members per private group
 
-Premium, on iPhone, adds more places, unlimited groups and members, for
-larger setups.
+Premium adds more places, unlimited groups and members, for larger
+setups.
 
 The integration polls the PositionGuard API once per minute by default
 (configurable to 5 or 10 minutes), which is well within the API's rate
@@ -300,8 +294,7 @@ rotated independently.
 
 You'll use the PositionGuard app on your phone (to set up your account
 and family, and to create an API key), and your Hubitat hub (to install
-this integration). On Android, the key comes from the developer portal
-for now.
+this integration).
 
 ### 1. Install the PositionGuard phone app and set up your family
 
@@ -329,7 +322,7 @@ for now.
 
 ### 2. Get an API key
 
-**On iPhone, PositionGuard 3.0 or later:**
+**In the app**, on iPhone or Android, PositionGuard 3.0 or later:
 
 1. Open **Settings → Developer → Create a key**.
 2. Give it a descriptive name (e.g., "Hubitat") and choose
@@ -341,7 +334,7 @@ for now.
 4. Tap **Create key** and copy the key — it's shown once only. Store it
    somewhere safe (a password manager works well).
 
-**On Android (0.9.x), or from a computer:** use the developer portal.
+**Or in the developer portal**, from any browser:
 
 1. Visit [dev.positionguardai.com](https://dev.positionguardai.com).
 2. Sign in with the same phone number you used for the app.
@@ -350,8 +343,7 @@ for now.
 4. Copy the key — it's shown once only.
 
 Keys from the app and from the portal are the same kind of key, and
-either works here. Android 3.0 will create keys in the app the same way
-as iPhone once it ships.
+either works here.
 
 ### 3a. Install via Hubitat Package Manager (recommended)
 
